@@ -1,1 +1,47 @@
+pip install snscrape pandas
+import snscrape.modules.twitter as sntwitter
+import pandas as pd
 
+tweets = []
+for i, tweet in enumerate(sntwitter.TwitterSearchScraper("python lang:en since:2023-01-01 until:2023-01-15").get_items()):
+    if i > 100:
+        break
+    tweets.append([tweet.date, tweet.user.username, tweet.content])
+
+df = pd.DataFrame(tweets, columns=["date", "user", "content"])
+df.to_csv("data/raw_tweets.csv", index=False)
+import pandas as pd
+import re
+
+df = pd.read_csv("data/raw_tweets.csv")
+
+# Remove URLs, mentions, hashtags
+df["clean_content"] = df["content"].apply(lambda x: re.sub(r"(https?://\S+)|(@\w+)|(#\w+)", "", x))
+
+# Lowercase
+df["clean_content"] = df["clean_content"].str.lower()
+
+# Drop duplicates
+df = df.drop_duplicates(subset=["clean_content"])
+
+df.to_csv("data/clean_tweets.csv", index=False)
+pip install matplotlib wordcloud textblob
+from wordcloud import WordCloud
+from textblob import TextBlob
+import matplotlib.pyplot as plt
+
+df = pd.read_csv("data/clean_tweets.csv")
+
+# Word cloud
+text = " ".join(df["clean_content"].dropna())
+wc = WordCloud(width=800, height=400).generate(text)
+plt.imshow(wc, interpolation="bilinear")
+plt.axis("off")
+plt.show()
+
+# Sentiment
+df["polarity"] = df["clean_content"].apply(lambda x: TextBlob(str(x)).sentiment.polarity)
+print(df["polarity"].describe())
+git add .
+git commit -m "Initial project setup with cleaning & analysis"
+git push origin main
